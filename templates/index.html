@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Peta Kelayakan Ruang Kelas SD | Sarpras SD</title>
+  <meta name="description" content="Peta prediksi kelayakan ruang kelas sekolah dasar di 38 provinsi Indonesia dengan model Random Forest.">
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <a class="skip" href="#konten">Lewati ke konten</a>
+
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="brand" href="#peta" aria-label="Sarpras SD, ke peta">
+        <span class="brand__mark" aria-hidden="true"><i></i><i></i></span>
+        <span class="brand__text"><b>Sarpras SD</b><small>Prediksi kelayakan ruang kelas</small></span>
+      </a>
+      <nav class="nav" aria-label="Navigasi utama">
+        <a href="#peta">Peta</a>
+        <a href="#provinsi">Semua provinsi</a>
+        <a href="#simulasi">Simulasi</a>
+        <a href="#model">Tentang model</a>
+      </nav>
+      <a class="model-badge" href="#model">
+        <span class="model-badge__dot" aria-hidden="true"></span>
+        Random Forest, akurasi {{ ('%.1f' % (model.akurasi_cv_mean * 100)).replace('.', ',') }}%
+      </a>
+    </div>
+  </header>
+
+  <main id="konten">
+    <!-- PETA -->
+    <section class="hero wrap" id="peta">
+      <div class="hero__text">
+        <h1>Peta kelayakan ruang kelas SD</h1>
+        <p>Klik provinsi di peta untuk melihat prediksi model: layak, cukup layak, atau kurang layak, lengkap dengan kondisi ruang kelasnya.</p>
+      </div>
+      <div class="filters" role="group" aria-label="Saring provinsi menurut prediksi" id="filters"></div>
+    </section>
+
+    <section class="explore wrap" aria-label="Peta dan detail provinsi">
+      <div class="map-card">
+        <div class="map-toolbar">
+          <label class="select" for="pilih-provinsi">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <span class="sr-only">Pilih provinsi</span>
+            <select id="pilih-provinsi"><option value="">Pilih provinsi</option></select>
+            <svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </label>
+          <button class="btn btn--quiet" type="button" id="reset-peta">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            Seluruh Indonesia
+          </button>
+        </div>
+        <div id="map" role="region" aria-label="Peta 38 provinsi Indonesia. Gunakan daftar Pilih provinsi untuk memilih dengan keyboard."></div>
+        <div class="map-legend" id="map-legend" aria-hidden="true"></div>
+        <div class="map-error" id="map-error" hidden>Peta gagal dimuat. Pilih provinsi lewat daftar di atas atau tabel di bawah.</div>
+      </div>
+
+      <aside class="panel" id="panel" aria-live="polite" aria-label="Detail provinsi"></aside>
+    </section>
+
+    <!-- TABEL -->
+    <section class="section wrap" id="provinsi">
+      <div class="section__head">
+        <div>
+          <h2>Semua provinsi</h2>
+          <p id="tabel-info">Hasil prediksi untuk 38 provinsi. Klik baris untuk melihatnya di peta.</p>
+        </div>
+        <label class="search" for="cari">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span class="sr-only">Cari provinsi</span>
+          <input id="cari" type="search" placeholder="Cari provinsi" autocomplete="off">
+        </label>
+      </div>
+      <div class="card table-card">
+        <div class="table-scroll">
+          <table class="tabel" id="tabel">
+            <thead>
+              <tr>
+                <th scope="col"><button type="button" data-sort="nama">Provinsi</button></th>
+                <th scope="col" class="num"><button type="button" data-sort="sekolah">Sekolah</button></th>
+                <th scope="col" class="num"><button type="button" data-sort="total_kelas">Ruang kelas</button></th>
+                <th scope="col">Kondisi ruang kelas</th>
+                <th scope="col" class="num"><button type="button" data-sort="layak_pakai_per_sekolah">Layak pakai<br>per sekolah</button></th>
+                <th scope="col" class="num"><button type="button" data-sort="skor">Skor</button></th>
+                <th scope="col"><button type="button" data-sort="prediksi">Prediksi</button></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <p class="empty" id="tabel-kosong" hidden>Tidak ada provinsi yang cocok dengan pencarian.</p>
+        </div>
+        <div class="legend legend--table" id="legend-kondisi"></div>
+      </div>
+    </section>
+
+    <!-- SIMULASI -->
+    <section class="section wrap" id="simulasi">
+      <div class="section__head">
+        <div>
+          <h2>Simulasi prediksi</h2>
+          <p>Masukkan jumlah sekolah dan kondisi ruang kelas suatu wilayah, atau ambil data provinsi lalu ubah angkanya untuk melihat dampak perbaikan.</p>
+        </div>
+      </div>
+      <div class="sim">
+        <form class="card sim__form" id="form-sim" novalidate>
+          <label class="field field--full" for="sim-sumber">
+            <span>Ambil data dari provinsi</span>
+            <span class="select select--field">
+              <select id="sim-sumber"><option value="">Isi sendiri</option></select>
+              <svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+          </label>
+          <div class="field field--full">
+            <label for="f-sekolah">Jumlah sekolah</label>
+            <input id="f-sekolah" name="sekolah" type="number" min="1" step="1" inputmode="numeric" required>
+            <small class="err" data-err="sekolah"></small>
+          </div>
+          <div class="field">
+            <label for="f-baik"><i class="sw sw--baik"></i>Ruang kelas baik</label>
+            <input id="f-baik" name="baik" type="number" min="0" step="1" inputmode="numeric" required>
+            <small class="err" data-err="baik"></small>
+          </div>
+          <div class="field">
+            <label for="f-ringan"><i class="sw sw--ringan"></i>Rusak ringan</label>
+            <input id="f-ringan" name="rusak_ringan" type="number" min="0" step="1" inputmode="numeric" required>
+            <small class="err" data-err="rusak_ringan"></small>
+          </div>
+          <div class="field">
+            <label for="f-sedang"><i class="sw sw--sedang"></i>Rusak sedang</label>
+            <input id="f-sedang" name="rusak_sedang" type="number" min="0" step="1" inputmode="numeric" required>
+            <small class="err" data-err="rusak_sedang"></small>
+          </div>
+          <div class="field">
+            <label for="f-berat"><i class="sw sw--berat"></i>Rusak berat</label>
+            <input id="f-berat" name="rusak_berat" type="number" min="0" step="1" inputmode="numeric" required>
+            <small class="err" data-err="rusak_berat"></small>
+          </div>
+          <p class="form-msg" id="form-msg" role="alert" hidden></p>
+          <div class="sim__actions">
+            <button class="btn btn--ghost" type="reset">Kosongkan</button>
+            <button class="btn btn--primary" type="submit" id="btn-hitung">Hitung prediksi</button>
+          </div>
+        </form>
+        <div class="card sim__result" id="sim-hasil" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- MODEL -->
+    <section class="section wrap" id="model">
+      <div class="section__head">
+        <div>
+          <h2>Tentang model</h2>
+          <p>Model Random Forest dilatih dari dataset kelayakan pendidikan 38 provinsi, dengan alur yang sama seperti notebook Colab.</p>
+        </div>
+      </div>
+      <div class="model-grid" id="model-grid"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <p><b>Sarpras SD</b>. Data: <code>kelayakan-pendidikan-indonesia.csv</code> (38 provinsi). Prediksi berlaku di tingkat provinsi, bukan per sekolah.</p>
+      <p>Batas wilayah: <a href="https://github.com/denyherianto/indonesia-geojson-topojson-maps-with-38-provinces" target="_blank" rel="noopener">Indonesia GeoJSON &amp; TopoJSON Maps (38 Provinces)</a>, lisensi <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, dipakai tanpa perubahan. Peta dibuat dengan <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>.</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script id="data-awal" type="application/json">{{ data|tojson }}</script>
+  <script id="data-model" type="application/json">{{ model|tojson }}</script>
+  <script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+  <script>window.GEO_URL = "{{ url_for('static', filename='geo/indonesia-38-provinsi.geojson') }}";</script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

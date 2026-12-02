@@ -1,0 +1,43 @@
+{
+  "algoritma": "Random Forest",
+  "parameter": {
+    "max_depth": 3,
+    "min_samples_leaf": 2,
+    "n_estimators": 300
+  },
+  "akurasi_cv_mean": 0.8678571428571429,
+  "akurasi_cv_std": 0.12037356818823369,
+  "akurasi_cv_fold": [
+    0.875,
+    0.75,
+    1.0,
+    1.0,
+    0.7142857142857143
+  ],
+  "akurasi_uji": 1.0,
+  "jumlah_uji": 8,
+  "jumlah_data": 38,
+  "cv_sesuai": 33,
+  "cv_meleset": [
+    "Jawa Timur",
+    "Sumatera Utara",
+    "Kalimantan Selatan",
+    "Sulawesi Selatan",
+    "Kepulauan Bangka Belitung"
+  ],
+  "importance": {
+    "pct_baik": 0.28778299093524135,
+    "pct_rusak_ringan": 0.027682686252517807,
+    "pct_rusak_sedang": 0.17961975298287783,
+    "pct_rusak_berat": 0.2564684991983663,
+    "kelas_per_sekolah": 0.05375890097321544,
+    "layak_pakai_per_sekolah": 0.19468716965778127
+  },
+  "sebaran_label": {
+    "Layak": 11,
+    "Cukup Layak": 19,
+    "Kurang Layak": 8
+  },
+  "sklearn_version": "1.9.1",
+  "dilatih_pada": "2026-12-02T14:38:53"
+}
